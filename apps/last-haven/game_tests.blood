@@ -1,0 +1,44 @@
+namespace last_haven
+
+test "a new game starts with an unupgraded shelter" {
+    let state = game_new()
+    assert game_supplies(state) == 0
+    assert game_shelter_level(state) == 1
+    assert !game_survivor_saved(state)
+}
+
+test "gathering adds supplies" {
+    let state = game_gather(game_new())
+    assert game_supplies(state) == 3
+    assert game_shelter_level(state) == 1
+}
+
+test "an upgrade spends supplies and raises the shelter level" {
+    let gathered = game_gather(game_gather(game_new()))
+    assert game_can_upgrade(gathered)
+    let upgraded = game_upgrade(gathered)
+    assert game_supplies(upgraded) == 0
+    assert game_shelter_level(upgraded) == 2
+}
+
+test "an unaffordable upgrade leaves the game unchanged" {
+    let state = game_gather(game_new())
+    assert !game_can_upgrade(state)
+    assert game_upgrade(state) == state
+}
+
+test "rescuing a survivor unlocks a faster gather" {
+    let upgraded = game_upgrade(game_gather(game_gather(game_new())))
+    let ready = game_gather(game_gather(upgraded))
+    assert game_can_rescue(ready)
+    let rescued = game_rescue(ready)
+    assert game_survivor_saved(rescued)
+    assert game_supplies(rescued) == 1
+    assert game_supplies(game_gather(rescued)) == 6
+}
+
+test "rescue stays locked until the shelter is upgraded" {
+    let state = game_gather(game_gather(game_new()))
+    assert !game_can_rescue(state)
+    assert game_rescue(state) == state
+}
