@@ -1,0 +1,19 @@
+Package {
+    name: "last_haven"
+    version: "0.1.0"
+    entry: "last_haven.main"
+    ffi: Ffi {
+        symbols: [
+            "game_new",
+            "game_supplies",
+            "game_shelter_level",
+            "game_survivor_saved",
+            "game_gather",
+            "game_upgrade_cost",
+            "game_can_upgrade",
+            "game_upgrade",
+            "game_can_rescue",
+            "game_rescue",
+        ]
+    }
+}

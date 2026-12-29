@@ -1,0 +1,109 @@
+namespace last_haven
+
+priv const SUPPLY_RADIX: u64 = 65536
+priv const LEVEL_RADIX: u64 = 256
+priv const RESCUE_FLAG: u64 = 16777216
+priv const MAX_SUPPLIES: u64 = 65535
+priv const MAX_LEVEL: u64 = 4
+priv const RESCUE_COST: u64 = 5
+
+priv fn supplies(state: u64) -> u64 {
+    state % SUPPLY_RADIX
+}
+
+priv fn shelter_level(state: u64) -> u64 {
+    (state / SUPPLY_RADIX) % LEVEL_RADIX
+}
+
+priv fn survivor_saved(state: u64) -> bool {
+    (state / RESCUE_FLAG) % 2 == 1
+}
+
+priv fn pack_state(supply_count: u64, level: u64, saved: bool) -> u64 {
+    supply_count + level * SUPPLY_RADIX + if saved { RESCUE_FLAG } else { 0 }
+}
+
+priv fn upgrade_cost(state: u64) -> u64 {
+    shelter_level(state) * 6
+}
+
+priv fn can_upgrade(state: u64) -> bool {
+    shelter_level(state) < MAX_LEVEL && supplies(state) >= upgrade_cost(state)
+}
+
+priv fn can_rescue(state: u64) -> bool {
+    shelter_level(state) >= 2 && supplies(state) >= RESCUE_COST && !survivor_saved(state)
+}
+
+@export("game_new")
+pub fn game_new() -> u64 {
+    pack_state(0, 1, false)
+}
+
+@export("game_supplies")
+pub fn game_supplies(state: u64) -> u64 {
+    supplies(state)
+}
+
+@export("game_shelter_level")
+pub fn game_shelter_level(state: u64) -> u64 {
+    shelter_level(state)
+}
+
+@export("game_survivor_saved")
+pub fn game_survivor_saved(state: u64) -> bool {
+    survivor_saved(state)
+}
+
+@export("game_gather")
+pub fn game_gather(state: u64) -> u64 {
+    let gain = if survivor_saved(state) { 5 } else { 3 }
+    let gathered = supplies(state) + gain
+    let next_supply = if gathered > MAX_SUPPLIES { MAX_SUPPLIES } else { gathered }
+    pack_state(next_supply, shelter_level(state), survivor_saved(state))
+}
+
+@export("game_upgrade_cost")
+pub fn game_upgrade_cost(state: u64) -> u64 {
+    upgrade_cost(state)
+}
+
+@export("game_can_upgrade")
+pub fn game_can_upgrade(state: u64) -> bool {
+    can_upgrade(state)
+}
+
+@export("game_upgrade")
+pub fn game_upgrade(state: u64) -> u64 {
+    if can_upgrade(state) {
+        pack_state(
+            supplies(state) - upgrade_cost(state),
+            shelter_level(state) + 1,
+            survivor_saved(state),
+        )
+    } else {
+        state
+    }
+}
+
+@export("game_can_rescue")
+pub fn game_can_rescue(state: u64) -> bool {
+    can_rescue(state)
+}
+
+@export("game_rescue")
+pub fn game_rescue(state: u64) -> u64 {
+    if can_rescue(state) {
+        pack_state(
+            supplies(state) - RESCUE_COST,
+            shelter_level(state),
+            true,
+        )
+    } else {
+        state
+    }
+}
+
+pub fn main() -> u8 {
+    0
+}
